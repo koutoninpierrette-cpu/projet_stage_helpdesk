@@ -1,0 +1,30 @@
+@startuml 05_etats_ticket
+!include _style.iuml
+title Diagramme d'états-transitions – Cycle de vie d'un ticket
+hide empty description
+
+[*] --> Nouveau : création par le client
+Nouveau --> Assigne : attribution\n(auto ou superviseur)
+Assigne --> EnCours : prise en charge
+Assigne --> EnAttenteClient : information demandée
+Assigne --> Resolu : résolution directe
+EnCours --> EnAttenteClient : information demandée
+EnAttenteClient --> EnCours : réponse reçue
+EnCours --> Resolu : solution appliquée
+EnAttenteClient --> Resolu
+Resolu --> Ferme : validation du client
+Resolu --> EnCours : réouverture
+Ferme --> [*]
+
+state "Assigné" as Assigne
+state "En cours" as EnCours
+state "En attente client" as EnAttenteClient : entry / suspendre le SLA\nexit / décaler les échéances
+state "Résolu" as Resolu : entry / dateResolution = maintenant
+state "Fermé" as Ferme : entry / dateFermeture = maintenant
+
+note right of Nouveau
+  À chaque transition :
+  une Intervention est
+  enregistrée (historique)
+end note
+@enduml

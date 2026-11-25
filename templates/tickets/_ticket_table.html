@@ -1,0 +1,26 @@
+<div class="table-wrap">
+<table class="tickets">
+  <thead><tr>
+    <th>Référence</th><th>Objet</th><th>Priorité</th><th>Statut</th>
+    <th>{% if user.is_client %}Agent{% else %}Client / agent{% endif %}</th><th>SLA résolution</th>
+  </tr></thead>
+  <tbody>
+  {% for t in tickets %}
+    <tr>
+      <td class="ref"><a href="{% url 'tickets:detail' t.pk %}">{{ t.reference }}</a></td>
+      <td><a class="title-link" href="{% url 'tickets:detail' t.pk %}">{{ t.title }}</a>
+        <div class="muted small">{{ t.category }}</div></td>
+      <td><span class="prio prio-{{ t.priority|lower }}">{{ t.get_priority_display }}</span></td>
+      <td><span class="status status-{{ t.status|lower }}">{{ t.get_status_display }}</span></td>
+      <td class="small">
+        {% if not user.is_client %}{{ t.client }}<br>{% endif %}
+        <span class="muted">{{ t.agent|default:"Non attribué" }}</span>
+      </td>
+      <td>{% if t.status == "CLOSED" %}<span class="muted small">Fermé</span>{% else %}{% include "tickets/_sla_bar.html" %}{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="empty">Aucun ticket ici. <a href="{% url 'tickets:create' %}">Ouvrir un ticket</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

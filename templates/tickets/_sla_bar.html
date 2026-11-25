@@ -1,0 +1,10 @@
+{% load ticket_tags %}
+<div class="sla sla-{{ t.sla_state }}{% if t.is_paused %} sla-paused{% endif %}"
+     title="{{ t.sla_consumed|percent }} % du délai consommé">
+  <div class="sla-track"><div class="sla-fill" style="width: {{ t.sla_consumed|percent }}%"></div></div>
+  <div class="sla-text">
+    {% if t.is_paused %}En pause
+    {% elif t.resolved_at %}{{ t.sla_state|sla_label }}
+    {% else %}<span data-due="{{ t.resolution_due|date:'c' }}">{{ t.time_remaining|duration_hm }}</span>{% endif %}
+  </div>
+</div>

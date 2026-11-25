@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load ticket_tags %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Bonjour {{ user.first_name|default:user.username }}</h1>
+  <a class="btn btn-primary" href="{% url 'tickets:create' %}">Nouveau ticket</a>
+</header>
+
+<section class="kpis">
+  <div class="kpi"><span class="kpi-value">{{ open_count }}</span><span class="kpi-label">tickets ouverts</span></div>
+  {% if not user.is_client %}
+  <div class="kpi"><span class="kpi-value">{{ unassigned }}</span><span class="kpi-label">non attribués</span></div>
+  {% endif %}
+  <div class="kpi {% if breached_count %}kpi-alert{% endif %}"><span class="kpi-value">{{ breached_count }}</span><span class="kpi-label">en dépassement de SLA</span></div>
+  <div class="kpi"><span class="kpi-value">{% if sla_rate is not None %}{{ sla_rate }} %{% else %}—{% endif %}</span><span class="kpi-label">SLA respectés</span></div>
+  <div class="kpi"><span class="kpi-value">{{ avg_resolution|duration_hm }}</span><span class="kpi-label">temps moyen de résolution</span></div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>À surveiller</h2>
+    {% for t in watchlist %}
+      <a class="watch" href="{% url 'tickets:detail' t.pk %}">
+        <div><strong>{{ t.reference }}</strong> {{ t.title }}
+          <div class="muted small">{{ t.get_priority_display }} · {{ t.agent|default:"Non attribué" }}</div></div>
+        {% include "tickets/_sla_bar.html" %}
+      </a>
+    {% empty %}
+      <p class="muted">Aucun ticket à risque. Tous les délais sont tenus.</p>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Répartition</h2>
+    <h3>Par statut</h3>
+    <ul class="bars">
+      {% for s, n in status_rows %}<li><span>{{ s.label }}</span><span class="bar"><i style="--n: {{ n }}"></i></span><b>{{ n }}</b></li>{% endfor %}
+    </ul>
+    <h3>Ouverts par priorité</h3>
+    <ul class="bars">
+      {% for p, n in priority_rows %}<li><span>{{ p.label }}</span><span class="bar prio-bar-{{ p.value|lower }}"><i style="--n: {{ n }}"></i></span><b>{{ n }}</b></li>{% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>Derniers tickets</h2><a href="{% url 'tickets:list' %}">Tout voir</a></div>
+  {% include "tickets/_ticket_table.html" with tickets=recent %}
+</section>
+{% endblock %}

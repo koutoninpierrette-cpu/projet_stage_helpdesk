@@ -1,0 +1,95 @@
+{% extends "base.html" %}{% load ticket_tags %}
+{% block title %}{{ ticket.reference }}{% endblock %}
+{% block content %}
+<header class="page-head detail-head">
+  <div>
+    <div class="muted small"><a href="{% url 'tickets:list' %}">Tickets</a> / {{ ticket.reference }}</div>
+    <h1>{{ ticket.title }}</h1>
+    <div class="tags">
+      <span class="prio prio-{{ ticket.priority|lower }}">{{ ticket.get_priority_display }}</span>
+      <span class="status status-{{ ticket.status|lower }}">{{ ticket.get_status_display }}</span>
+      <span class="muted small">{{ ticket.category }}</span>
+    </div>
+  </div>
+</header>
+
+<div class="detail">
+  <div class="detail-main">
+    <section class="panel">
+      <h2>Description</h2>
+      <p class="prewrap">{{ ticket.description }}</p>
+      <p class="muted small">Ouvert par {{ ticket.client }} le {{ ticket.created_at|date:"d/m/Y à H:i" }}</p>
+    </section>
+
+    <section class="panel">
+      <h2>Historique des interventions</h2>
+      <ol class="timeline">
+        {% for h in history %}
+        <li class="tl tl-{{ h.action|lower }}{% if h.is_internal %} tl-internal{% endif %}">
+          <div class="tl-head">
+            <strong>{{ h.author|default:"Système" }}</strong>
+            <span class="muted">{{ h.get_action_display }}{% if h.old_value or h.new_value %} : {% if h.old_value %}{{ h.old_value }} → {% endif %}{{ h.new_value }}{% endif %}</span>
+            {% if h.is_internal %}<span class="pill">Interne</span>{% endif %}
+            <time class="muted small">{{ h.created_at|date:"d/m/Y H:i" }}</time>
+          </div>
+          {% if h.comment %}<p class="prewrap">{{ h.comment }}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+
+      {% if ticket.status != "CLOSED" %}
+      <form method="post" action="{% url 'tickets:comment' ticket.pk %}" class="reply">{% csrf_token %}
+        {{ comment_form.text }}
+        {% if not user.is_client %}<label class="check">{{ comment_form.internal }} {{ comment_form.internal.label }}</label>{% endif %}
+        <button class="btn btn-primary" type="submit">Envoyer le message</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="panel">
+      <h2>Délais (SLA)</h2>
+      {% if ticket.status != "CLOSED" %}{% include "tickets/_sla_bar.html" with t=ticket %}{% endif %}
+      <dl class="facts">
+        <dt>Première réponse avant</dt><dd>{{ ticket.response_due|date:"d/m H:i" }}
+          {% if ticket.response_sla_met is True %}<span class="ok">respecté</span>{% elif ticket.response_sla_met is False %}<span class="ko">en retard</span>{% endif %}</dd>
+        <dt>Résolution avant</dt><dd>{{ ticket.resolution_due|date:"d/m H:i" }}</dd>
+        {% if ticket.resolved_at %}<dt>Résolu le</dt><dd>{{ ticket.resolved_at|date:"d/m H:i" }}</dd>{% endif %}
+        {% if ticket.total_paused.total_seconds %}<dt>Temps en attente client</dt><dd>{{ ticket.total_paused|duration_hm }}</dd>{% endif %}
+        <dt>Agent</dt><dd>{{ ticket.agent|default:"Non attribué" }}</dd>
+      </dl>
+    </section>
+
+    {% if status_form %}
+    <section class="panel">
+      <h2>{% if user.is_client %}Votre avis sur la résolution{% else %}Changer le statut{% endif %}</h2>
+      <form method="post" action="{% url 'tickets:status' ticket.pk %}">{% csrf_token %}
+        {% include "tickets/_form_fields.html" with form=status_form %}
+        <button class="btn" type="submit">Mettre à jour le statut</button>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if assign_form %}
+    <section class="panel">
+      <h2>Attribution</h2>
+      <form method="post" action="{% url 'tickets:assign' ticket.pk %}">{% csrf_token %}
+        {% include "tickets/_form_fields.html" with form=assign_form %}
+        <button class="btn" type="submit">Attribuer</button>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if priority_form %}
+    <section class="panel">
+      <h2>Priorité</h2>
+      <form method="post" action="{% url 'tickets:priority' ticket.pk %}">{% csrf_token %}
+        {% include "tickets/_form_fields.html" with form=priority_form %}
+        <button class="btn" type="submit">Modifier la priorité</button>
+      </form>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

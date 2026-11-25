@@ -1,0 +1,52 @@
+@startuml 01_cas_utilisation
+!include _style.iuml
+left to right direction
+title Diagramme de cas d'utilisation – Gestion des tickets de support
+
+actor "Client" as C
+actor "Planificateur\n(tâche cron)" as T <<système>>
+actor "Agent de support" as A
+actor "Superviseur" as S
+
+rectangle "Application HelpDesk" {
+  usecase "S'inscrire" as UC0b
+  usecase "S'authentifier" as UC0
+  usecase "Créer un ticket" as UC1
+  usecase "Valider ou rouvrir\nun ticket résolu" as UC4
+  usecase "Consulter les tickets\net leur historique" as UC2
+  usecase "Ajouter un commentaire" as UC3
+  usecase "Surveiller les SLA\net alerter" as UC11
+  usecase "Changer le statut" as UC5
+  usecase "Modifier la priorité" as UC6
+  usecase "Ajouter une note interne" as UC7
+  usecase "Consulter le tableau\nde bord SLA" as UC9
+  usecase "Attribuer / réattribuer\nun ticket" as UC8
+  usecase "Gérer utilisateurs,\ncatégories et SLA" as UC10
+  usecase "Calculer priorité\net échéances SLA" as UCa
+  usecase "Attribution\nautomatique" as UCb
+}
+
+C --> UC0b
+C --> UC0
+C --> UC1
+C --> UC4
+C --> UC2
+C --> UC3
+T --> UC11
+
+UC0 <-- A
+UC2 <-- A
+UC3 <-- A
+UC5 <-- A
+UC6 <-- A
+UC7 <-- A
+UC9 <-- A
+UC8 <-- S
+UC10 <-- S
+A <|-- S
+
+UC1 ..> UCa : <<include>>
+UC6 ..> UCa : <<include>>
+UC1 <.. UCb : <<extend>>
+note "Précondition : tous les cas d'utilisation\n(sauf « S'inscrire » et « S'authentifier »)\nexigent que l'acteur soit authentifié." as N1
+@enduml

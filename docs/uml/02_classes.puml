@@ -1,0 +1,128 @@
+@startuml 02_classes
+!include _style.iuml
+title Diagramme de classes – Gestion des tickets de support
+hide empty methods
+skinparam nodesep 60
+skinparam ranksep 70
+
+enum Role {
+  CLIENT
+  AGENT
+  SUPERVISOR
+}
+enum Priorite {
+  CRITIQUE
+  HAUTE
+  MOYENNE
+  BASSE
+}
+enum Statut {
+  NOUVEAU
+  ASSIGNE
+  EN_COURS
+  EN_ATTENTE_CLIENT
+  RESOLU
+  FERME
+}
+enum Niveau {
+  ELEVE
+  MOYEN
+  FAIBLE
+}
+enum TypeAction {
+  CREATION
+  ATTRIBUTION
+  STATUT
+  PRIORITE
+  COMMENTAIRE
+  SLA_A_RISQUE
+  SLA_DEPASSE
+}
+
+class Utilisateur {
+  - id : int
+  - username : str
+  - nom : str
+  - prenom : str
+  - email : str
+  - telephone : str
+  - role : Role
+  + estClient() : bool
+  + estAgent() : bool
+  + estSuperviseur() : bool
+}
+
+class Categorie {
+  - id : int
+  - libelle : str
+  - description : str
+}
+
+class PolitiqueSLA {
+  - id : int
+  - priorite : Priorite
+  - delaiReponseH : int
+  - delaiResolutionH : int
+  + {static} delaisPour(p : Priorite) : (int, int)
+}
+
+class Ticket {
+  - id : int
+  - reference : str
+  - titre : str
+  - description : str
+  - impact : Niveau
+  - urgence : Niveau
+  - priorite : Priorite
+  - statut : Statut
+  - dateCreation : datetime
+  - datePremiereReponse : datetime
+  - dateResolution : datetime
+  - dateFermeture : datetime
+  - echeanceReponse : datetime
+  - echeanceResolution : datetime
+  - pauseDebut : datetime
+  - dureePauseTotale : duration
+  + appliquerSLA() : void
+  + tauxConsommeSLA() : float
+  + etatSLA() : str
+  + tempsRestant() : duration
+}
+
+class Intervention {
+  - id : int
+  - action : TypeAction
+  - ancienneValeur : str
+  - nouvelleValeur : str
+  - commentaire : str
+  - estInterne : bool
+  - dateAction : datetime
+  .. immuable ..
+}
+
+class ServiceTicket <<service>> {
+  + creerTicket(...) : Ticket
+  + choisirAgent(t : Ticket) : Utilisateur
+  + attribuer(t, agent, par) : void
+  + changerStatut(t, statut, par, commentaire) : void
+  + changerPriorite(t, priorite, par) : void
+  + ajouterCommentaire(t, par, texte, interne) : void
+}
+
+class ServiceSLA <<service>> {
+  + verifierSLA() : (int, int)
+  - notifier(t : Ticket, sujet : str) : void
+}
+
+Utilisateur "1" -- "0..*" Ticket : crée >
+Utilisateur "0..1" -- "0..*" Ticket : traite >
+Categorie "1" -- "0..*" Ticket : classe >
+Categorie "0..*" -- "0..*" Utilisateur : agents compétents >
+Ticket "1" *-- "1..*" Intervention : historique >
+Utilisateur "0..1" -- "0..*" Intervention : auteur >
+PolitiqueSLA "1" .. "0..*" Ticket : détermine les échéances >
+ServiceTicket ..> Ticket : <<use>>
+ServiceTicket ..> Intervention : <<create>>
+ServiceSLA ..> Ticket : <<use>>
+ServiceSLA ..> Intervention : <<create>>
+@enduml

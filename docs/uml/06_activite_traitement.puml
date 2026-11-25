@@ -1,0 +1,36 @@
+@startuml 06_activite_traitement
+!include _style.iuml
+title Diagramme d'activité – Traitement d'une demande d'assistance
+
+|Client|
+start
+:Décrire le problème\n(impact, urgence, catégorie);
+|Système|
+:Calculer la priorité et les échéances SLA;
+:Enregistrer le ticket et l'historique;
+if (Agent compétent disponible ?) then (oui)
+  :Attribuer automatiquement;
+else (non)
+  |Superviseur|
+  :Attribuer manuellement;
+endif
+|Agent|
+:Analyser le ticket;
+repeat
+  if (Informations suffisantes ?) then (non)
+    :Demander des précisions\n(statut « En attente client », SLA en pause);
+    |Client|
+    :Répondre;
+    |Agent|
+  else (oui)
+  endif
+  :Appliquer une solution;
+  :Passer le ticket à « Résolu »;
+  |Client|
+repeat while (Problème résolu ?) is (non : réouverture) not (oui)
+:Valider la résolution;
+|Système|
+:Fermer le ticket;
+:Mettre à jour les indicateurs SLA;
+stop
+@enduml

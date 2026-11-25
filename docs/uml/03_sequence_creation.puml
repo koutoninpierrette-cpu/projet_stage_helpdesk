@@ -1,0 +1,42 @@
+@startuml 03_sequence_creation
+!include _style.iuml
+title Diagramme de séquence – Création et attribution automatique d'un ticket
+autonumber
+
+actor Client
+participant "Interface web\n(template)" as UI
+participant "Vue\nticket_create" as V
+participant "ServiceTicket" as WF
+participant "Ticket" as T
+participant "PolitiqueSLA" as SLA
+participant "Intervention" as H
+database "PostgreSQL" as DB
+
+Client -> UI : remplit le formulaire\n(titre, catégorie, impact, urgence)
+UI -> V : POST /tickets/nouveau/
+V -> V : valider le formulaire
+alt formulaire invalide
+  V --> UI : réafficher avec erreurs
+else formulaire valide
+  V -> WF : creerTicket(client, données)
+  WF -> T : priorite = matrice(impact, urgence)
+  T -> SLA : delaisPour(priorite)
+  SLA --> T : délais réponse / résolution
+  T -> T : calculer échéances
+  T -> DB : INSERT ticket
+  T -> T : générer référence TCK-AAAA-NNNNN
+  WF -> H : enregistrer « Création »
+  H -> DB : INSERT intervention
+  WF -> WF : choisirAgent(ticket)
+  note right : agent compétent pour la catégorie\nayant le moins de tickets ouverts
+  opt un agent est disponible
+    WF -> T : agent = agent choisi\nstatut = ASSIGNE
+    T -> DB : UPDATE ticket
+    WF -> H : enregistrer « Attribution automatique »
+    H -> DB : INSERT intervention
+  end
+  WF --> V : ticket
+  V --> UI : redirection vers la fiche du ticket
+  UI --> Client : « Ticket TCK-… créé »
+end
+@enduml

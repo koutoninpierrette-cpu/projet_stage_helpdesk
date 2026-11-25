@@ -1,0 +1,21 @@
+@startuml 07_deploiement
+!include _style.iuml
+title Diagramme de déploiement
+
+node "Poste utilisateur" {
+  artifact "Navigateur\n(Chrome / Firefox)" as NAV
+}
+node "Serveur d'application" {
+  node "Python 3 + Django" {
+    artifact "Application HelpDesk\n(accounts, tickets)" as APP
+  }
+  artifact "Tâche planifiée\ncheck_sla" as CRON
+}
+database "PostgreSQL" as PG
+node "Serveur SMTP" as SMTP
+
+NAV --> APP : HTTP(S)
+APP --> PG : psycopg2 (TCP 5432)
+CRON --> PG
+CRON --> SMTP : alertes SLA
+@enduml

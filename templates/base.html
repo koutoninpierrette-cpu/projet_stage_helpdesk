@@ -1,0 +1,48 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HelpDesk{% endblock %} · Support</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'tickets:dashboard' %}">
+      <span class="brand-mark" aria-hidden="true"></span>HelpDesk
+    </a>
+    <nav class="nav">
+      <a href="{% url 'tickets:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Tableau de bord</a>
+      <a href="{% url 'tickets:list' %}" class="{% if request.resolver_match.url_name == 'list' or request.resolver_match.url_name == 'detail' %}active{% endif %}">
+        {% if user.is_agent %}Mes tickets{% elif user.is_client %}Mes demandes{% else %}Tous les tickets{% endif %}
+      </a>
+      <a href="{% url 'tickets:create' %}" class="{% if request.resolver_match.url_name == 'create' %}active{% endif %}">Nouveau ticket</a>
+      {% if user.is_superuser %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+    </nav>
+    <div class="me">
+      <div class="me-name">{{ user }}</div>
+      <div class="me-role">{{ user.get_role_display }}</div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button class="link-btn" type="submit">Se déconnecter</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main">
+    {% if messages %}
+      <div class="flash-stack">
+        {% for m in messages %}<div class="flash flash-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<main class="auth">{% block auth %}{% endblock %}</main>
+{% endif %}
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

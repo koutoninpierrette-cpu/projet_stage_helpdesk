@@ -1,0 +1,34 @@
+@startuml 04_sequence_sla
+!include _style.iuml
+title Diagramme de séquence – Surveillance des SLA (tâche planifiée)
+autonumber
+
+participant "Planificateur\n(cron, toutes les 5 min)" as CRON
+participant "Commande\ncheck_sla" as CMD
+participant "ServiceSLA" as SVC
+participant "Ticket" as T
+participant "Intervention" as H
+participant "Serveur e-mail" as MAIL
+actor "Superviseur\net agent" as SUP
+
+CRON -> CMD : python manage.py check_sla
+CMD -> SVC : verifierSLA()
+SVC -> T : tickets ouverts et non en pause
+T --> SVC : liste
+loop pour chaque ticket
+  SVC -> T : etatSLA()
+  alt dépassé et non encore signalé
+    SVC -> T : marquer « dépassement notifié »
+    SVC -> H : enregistrer « SLA dépassé » (note interne)
+    SVC -> MAIL : envoyer alerte
+    MAIL -> SUP : [SLA dépassé] TCK-…
+  else à risque (≥ 75 %) et non encore signalé
+    SVC -> T : marquer « risque notifié »
+    SVC -> H : enregistrer « SLA à risque »
+    SVC -> MAIL : envoyer alerte
+    MAIL -> SUP : [SLA à risque] TCK-…
+  end
+end
+SVC --> CMD : (nb à risque, nb dépassés)
+CMD --> CRON : rapport
+@enduml

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Nouveau ticket{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Nouveau ticket</h1></header>
+<div class="grid-form">
+  <form class="panel" method="post" novalidate>{% csrf_token %}
+    {% include "tickets/_form_fields.html" %}
+    <button class="btn btn-primary" type="submit">Créer le ticket</button>
+  </form>
+  <aside class="panel aside-note">
+    <h2>Comment la priorité est calculée</h2>
+    <p class="small">La priorité combine l'impact et l'urgence que vous indiquez. Elle fixe le délai de traitement garanti.</p>
+    <table class="matrix">
+      <tr><th></th><th>Urgence faible</th><th>moyenne</th><th>élevée</th></tr>
+      <tr><th>Impact élevé</th><td class="prio-medium">Moyenne</td><td class="prio-high">Haute</td><td class="prio-critical">Critique</td></tr>
+      <tr><th>moyen</th><td class="prio-low">Basse</td><td class="prio-medium">Moyenne</td><td class="prio-high">Haute</td></tr>
+      <tr><th>faible</th><td class="prio-low">Basse</td><td class="prio-low">Basse</td><td class="prio-medium">Moyenne</td></tr>
+    </table>
+  </aside>
+</div>
+{% endblock %}
