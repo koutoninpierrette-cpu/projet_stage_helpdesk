@@ -2,18 +2,20 @@
 {% block title %}Connexion{% endblock %}
 {% block auth %}
 <div class="auth-card">
-  <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>HelpDesk</a>
+  <a class="brand" href="{% url 'login' %}"><span class="brand-mark" aria-hidden="true"></span>HelpDesk</a>
   <h1>Connexion</h1>
   <p class="muted">Suivez vos demandes d'assistance et leurs délais de traitement.</p>
   {% if form.errors %}<div class="flash flash-error">Identifiant ou mot de passe incorrect.</div>{% endif %}
   <form method="post">{% csrf_token %}
     <label for="id_username">Identifiant</label>
-    <input type="text" name="username" id="id_username" autofocus required>
+    <input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}"
+           autocomplete="username" autofocus required>
     <label for="id_password">Mot de passe</label>
-    <input type="password" name="password" id="id_password" required>
-    <input type="hidden" name="next" value="{{ next }}">
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <button class="btn btn-primary btn-block" type="submit">Se connecter</button>
   </form>
+  <p class="small"><a href="{% url 'password_reset' %}">Mot de passe oublié ?</a></p>
   <p class="muted small">Pas encore de compte ? <a href="{% url 'signup' %}">Créer un compte client</a></p>
 </div>
 {% endblock %}

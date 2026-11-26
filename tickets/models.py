@@ -1,3 +1,4 @@
+import uuid
 from datetime import timedelta
 
 from django.conf import settings
@@ -148,8 +149,12 @@ class Ticket(models.Model):
             self.priority = compute_priority(self.impact, self.urgency)
         if not self.response_due or not self.resolution_due:
             self.apply_sla()
+        is_new = not self.reference
+        if is_new:
+            # Valeur provisoire unique : la référence définitive dépend de l'id.
+            self.reference = f"TMP-{uuid.uuid4().hex[:16]}"
         super().save(*args, **kwargs)
-        if not self.reference:
+        if is_new:
             self.reference = f"TCK-{self.created_at:%Y}-{self.pk:05d}"
             super().save(update_fields=["reference"])
 

@@ -36,17 +36,20 @@ def log(ticket, author, action, old="", new="", comment="", internal=False):
     )
 
 
+def can_handle(ticket, user):
+    """Vrai si `user` traite le ticket : superviseur ou agent attribué."""
+    return user.is_supervisor or (user.is_agent and ticket.agent_id == user.pk)
+
+
 def allowed_transitions(ticket, user):
     """Statuts vers lesquels `user` peut faire passer le ticket."""
-    if user.is_client:
-        # Le client peut seulement valider (fermer) ou rouvrir un ticket résolu.
-        if ticket.status == S.RESOLVED and ticket.client_id == user.pk:
-            return [S.CLOSED, S.IN_PROGRESS]
-        return []
-    if user.is_agent and ticket.agent_id != user.pk:
-        return []
-    # NEW -> ASSIGNED se fait par attribution, pas par changement de statut.
-    return [s for s in TRANSITIONS[ticket.status] if s != S.ASSIGNED]
+    if can_handle(ticket, user):
+        # NEW -> ASSIGNED se fait par attribution, pas par changement de statut.
+        return [s for s in TRANSITIONS[ticket.status] if s != S.ASSIGNED]
+    # Le demandeur peut seulement valider (fermer) ou rouvrir un ticket résolu.
+    if ticket.status == S.RESOLVED and ticket.client_id == user.pk:
+        return [S.CLOSED, S.IN_PROGRESS]
+    return []
 
 
 @transaction.atomic
@@ -111,6 +114,11 @@ def change_status(ticket, new_status, by, comment=""):
             f"Passage de « {ticket.get_status_display()} » à "
             f"« {S(new_status).label} » non autorisé."
         )
+    return _apply_status(ticket, new_status, by, comment)
+
+
+def _apply_status(ticket, new_status, by, comment=""):
+    """Applique un changement de statut (droits déjà vérifiés) et l'historise."""
     now = timezone.now()
     old_label = ticket.get_status_display()
 
@@ -130,7 +138,7 @@ def change_status(ticket, new_status, by, comment=""):
         ticket.resolved_at = now
     if new_status == S.CLOSED:
         ticket.closed_at = now
-    if by.is_staff_member and ticket.first_response_at is None:
+    if can_handle(ticket, by) and ticket.first_response_at is None:
         ticket.first_response_at = now
 
     ticket.status = new_status
@@ -142,8 +150,10 @@ def change_status(ticket, new_status, by, comment=""):
 
 @transaction.atomic
 def change_priority(ticket, new_priority, by, comment=""):
-    if not by.is_staff_member:
-        raise PermissionDenied("Seuls les agents et superviseurs modifient la priorité.")
+    if not can_handle(ticket, by):
+        raise PermissionDenied("Seuls l'agent attribué et les superviseurs modifient la priorité.")
+    if not ticket.is_open:
+        raise ValidationError("Impossible de modifier la priorité d'un ticket résolu ou fermé.")
     if new_priority == ticket.priority:
         return ticket
     old_label = ticket.get_priority_display()
@@ -159,12 +169,18 @@ def change_priority(ticket, new_priority, by, comment=""):
 
 @transaction.atomic
 def add_comment(ticket, by, text, internal=False):
-    if by.is_client:
+    if ticket.status == S.CLOSED:
+        raise ValidationError("Ce ticket est fermé : il n'accepte plus de messages.")
+    handler = can_handle(ticket, by)
+    if not handler:
         if ticket.client_id != by.pk:
-            raise PermissionDenied
-        internal = False
+            raise PermissionDenied("Vous ne pouvez pas commenter ce ticket.")
+        internal = False  # seul le personnel en charge écrit des notes internes
     entry = log(ticket, by, Intervention.Action.COMMENT, comment=text, internal=internal)
-    if by.is_staff_member and ticket.first_response_at is None and not internal:
+    if handler and ticket.first_response_at is None and not internal:
         ticket.first_response_at = timezone.now()
         ticket.save(update_fields=["first_response_at", "updated_at"])
+    # La réponse du demandeur relance le traitement (et le chrono SLA).
+    if not handler and ticket.status == S.WAITING:
+        _apply_status(ticket, S.IN_PROGRESS, by, "Réponse du client : reprise du traitement.")
     return entry

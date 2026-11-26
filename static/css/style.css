@@ -184,6 +184,10 @@ table.tickets { width: 100%; border-collapse: collapse; background: var(--surfac
 /* Authentification */
 .auth { min-height: 100vh; display: grid; place-items: center; padding: 1rem;
   background: linear-gradient(var(--ink) 0 38%, var(--paper) 38%); }
+.auth-wrap { width: 100%; max-width: 400px; }
+.auth-card + .auth-card, .flash + .auth-card { margin-top: .75rem; }
+.me-link { display: block; color: #9FB0AC; margin-bottom: .2rem; }
+.me-link:hover { color: #fff; }
 .auth-card { background: var(--surface); width: 100%; max-width: 400px; padding: 2rem;
   border-radius: var(--radius-m); border: 1px solid var(--line); }
 .auth-card .brand { color: var(--ink); margin-bottom: 1.25rem; }

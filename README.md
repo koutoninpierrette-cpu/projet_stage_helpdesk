@@ -97,9 +97,10 @@ ou `cron` sous Linux :
 python manage.py test
 ```
 
-14 tests couvrent la matrice de priorité, le calcul et la pause des SLA,
+18 tests couvrent la matrice de priorité, le calcul et la pause des SLA,
 l'attribution automatique, les transitions interdites, l'immuabilité de
-l'historique et les droits d'accès par rôle.
+l'historique, les droits d'accès par rôle et un parcours complet de bout en bout
+(inscription, création, attribution, traitement, attente client, clôture).
 
 ## 5. Git et GitHub
 

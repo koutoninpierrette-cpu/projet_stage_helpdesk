@@ -40,7 +40,7 @@
       {% if ticket.status != "CLOSED" %}
       <form method="post" action="{% url 'tickets:comment' ticket.pk %}" class="reply">{% csrf_token %}
         {{ comment_form.text }}
-        {% if not user.is_client %}<label class="check">{{ comment_form.internal }} {{ comment_form.internal.label }}</label>{% endif %}
+        {% if can_handle %}<label class="check">{{ comment_form.internal }} {{ comment_form.internal.label }}</label>{% endif %}
         <button class="btn btn-primary" type="submit">Envoyer le message</button>
       </form>
       {% endif %}
@@ -63,7 +63,7 @@
 
     {% if status_form %}
     <section class="panel">
-      <h2>{% if user.is_client %}Votre avis sur la résolution{% else %}Changer le statut{% endif %}</h2>
+      <h2>{% if not can_handle %}Votre avis sur la résolution{% else %}Changer le statut{% endif %}</h2>
       <form method="post" action="{% url 'tickets:status' ticket.pk %}">{% csrf_token %}
         {% include "tickets/_form_fields.html" with form=status_form %}
         <button class="btn" type="submit">Mettre à jour le statut</button>

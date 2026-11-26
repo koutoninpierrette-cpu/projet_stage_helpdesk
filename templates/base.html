@@ -26,6 +26,7 @@
     <div class="me">
       <div class="me-name">{{ user }}</div>
       <div class="me-role">{{ user.get_role_display }}</div>
+      <a class="me-link" href="{% url 'password_change' %}">Changer mon mot de passe</a>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}
         <button class="link-btn" type="submit">Se déconnecter</button>
       </form>
@@ -41,7 +42,14 @@
   </main>
 </div>
 {% else %}
-<main class="auth">{% block auth %}{% endblock %}</main>
+<main class="auth">
+  <div class="auth-wrap">
+    {% if messages %}
+      {% for m in messages %}<div class="flash flash-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+    {% endif %}
+    {% block auth %}{% endblock %}
+  </div>
+</main>
 {% endif %}
 <script src="{% static 'js/app.js' %}"></script>
 </body>

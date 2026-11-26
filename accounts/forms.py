@@ -15,6 +15,13 @@ class SignUpForm(UserCreationForm):
         model = User
         fields = ("username", "first_name", "last_name", "email", "phone")
 
+    def clean_email(self):
+        # E-mail unique : il sert à réinitialiser le mot de passe.
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Un compte utilise déjà cette adresse e-mail.")
+        return email
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.role = User.Role.CLIENT

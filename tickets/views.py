@@ -18,7 +18,8 @@ def visible_tickets(user):
     if user.is_supervisor:
         return qs
     if user.is_agent:
-        return qs.filter(agent=user)
+        # Tickets attribués à l'agent, ainsi que ceux qu'il a lui-même ouverts.
+        return qs.filter(Q(agent=user) | Q(client=user))
     return qs.filter(client=user)
 
 
@@ -101,18 +102,20 @@ def ticket_create(request):
 def ticket_detail(request, pk):
     ticket = get_ticket_for(request.user, pk)
     history = ticket.interventions.select_related("author")
-    if request.user.is_client:
+    if not request.user.is_staff_member:
         history = history.filter(is_internal=False)
     transitions = workflow.allowed_transitions(ticket, request.user)
+    can_handle = workflow.can_handle(ticket, request.user)
     context = {
         "ticket": ticket,
         "history": history,
+        "can_handle": can_handle,
         "comment_form": CommentForm(),
         "status_form": StatusForm(choices=transitions) if transitions else None,
         "assign_form": AssignForm(initial={"agent": ticket.agent})
         if request.user.is_supervisor and ticket.is_open else None,
         "priority_form": PriorityForm(initial={"priority": ticket.priority})
-        if request.user.is_staff_member and ticket.is_open else None,
+        if can_handle and ticket.is_open else None,
     }
     return render(request, "tickets/ticket_detail.html", context)
 
